@@ -3,7 +3,8 @@ groups:
 - name: app_ruby.rules
   rules:
   - alert: APIConnectionError
-    expr: rate(api_connection_failure[10m]) > 0
+    expr: sum without (instance, message) (rate(api_connection_failure[5m])) > 0
+    for: 10m
     labels:
       severity: critical
     annotations:
@@ -12,30 +13,26 @@ groups:
 {% endraw %}
       runbook_url: "https://github.com/epimorphics/master-ansible-deployment/blob/main/roles/metrics/templates/prometheus-rules/Readme.md#apiconnectionerror"
   - alert: APIServiceException
-    expr: rate(api_service_exception[10m]) > 0
+    expr: sum without (instance, message, status) (rate(api_service_exception[5m])) > 0
+    for: 15m
     labels:
-      severity: critical
+      severity: warning
     annotations:
 {%- raw %}
       message: "API Service Exception: {{ $labels.job }} - {{ $labels.host }}"
 {% endraw %}
       runbook_url: "https://github.com/epimorphics/master-ansible-deployment/blob/main/roles/metrics/templates/prometheus-rules/Readme.md#apiserviceexception"
-  - alert: APIStatus
-    expr: rate(api_status{status=~"[5].."}[10m]) > 0
-    labels:
-      severity: warning
-    annotations:
-{%- raw %}
-      message: "Unexpected API status return {{ $labels.status }}: {{ $labels.job }} - {{ $labels.host }}"
-{% endraw %}
-      runbook_url: "https://github.com/epimorphics/master-ansible-deployment/blob/main/roles/metrics/templates/prometheus-rules/Readme.md#apistatus"
   - alert: APIRequestFailures
-    expr: rate(api_requests{result!="success"}[10m]) > 0
+    expr: |
+      sum without (instance, result) (rate(api_requests{result!="success"}[10m]))
+        / sum without (instance, result) (rate(api_requests[10m]))
+        > 0.1
+    for: 10m
     labels:
       severity: critical
     annotations:
 {%- raw %}
-      message: "API Request Failure: {{ $labels.result }}: {{ $labels.job }} - {{ $labels.host }}"
+      message: "API Request Failures: {{ $value | humanizePercentage }} of requests failing: {{ $labels.job }} - {{ $labels.host }}"
 {% endraw %}
       runbook_url: "https://github.com/epimorphics/master-ansible-deployment/blob/main/roles/metrics/templates/prometheus-rules/Readme.md#apirequestfailures"
   - alert: ApplicationInternalError

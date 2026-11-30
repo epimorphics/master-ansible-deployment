@@ -205,12 +205,25 @@ System load within half cpu core of limit
 
 ## Ruby Applicaiton Errors
 
+These rules are shared by every Ruby application that records the `api_*` metrics.
+The API alerts are summed across `instance` and the labels that describe the failure
+(`message`, `status`, `result`), so each raises one alert per application and host however
+many exception classes or HTTP statuses lie behind it. Every other label (`job`, `env`,
+`host`, `ops`, …) is kept, so routing is unchanged. To see the failures, query the metric
+without the `sum` (or use the Ruby Application dashboard), or search the application's
+logs in Kibana.
+
 ### APIConnectionError
+
+The application has been unable to reach its API (refused, reset, timed out), with
+failures in every 5 minute window for at least 10 minutes. Check that the API is up and
+reachable from the application host.
 
 #### Details
 
     - alert: APIConnectionError
-      expr: rate(api_connection_failure[10m]) > 0
+      expr: sum without (instance, message) (rate(api_connection_failure[5m])) > 0
+      for: 10m
       labels:
         severity: critical
       annotations:
@@ -219,38 +232,40 @@ System load within half cpu core of limit
 
 ### APIServiceException
 
+The API has kept answering with errors (an error status, or a response that could not
+be read) for at least 15 minutes. Often a few slow or very large queries timing out
+upstream rather than an outage, so this is a warning: if most requests are failing,
+APIRequestFailures fires as well.
+
 #### Details
 
     - alert: APIServiceException
-      expr: rate(api_service_exception[10m]) > 0
+      expr: sum without (instance, message, status) (rate(api_service_exception[5m])) > 0
+      for: 15m
       labels:
-        severity: critical
+        severity: warning
       annotations:
         message: "API Service Exception: {{ $labels.job }} - {{ $labels.host }}"
 
 
-### APIStatus
-
-#### Details
-
-    - alert: APIStatus
-      expr: rate(api_status{status=~"[45].."}[10m]) > 0
-      labels:
-        severity: warning
-      annotations:
-        message: "Unexpected API status return {{ $labels.status }}: {{ $labels.job }} - {{ $labels.host }}"
-
-
 ### APIRequestFailures
+
+More than 10% of the application's API requests have failed, for at least 10 minutes.
+Failures are connection errors and service exceptions combined, so this is the alert
+for an API that is down or badly degraded; the two alerts above say which kind.
 
 #### Details
 
     - alert: APIRequestFailures
-      expr: rate(api_requests{result!="success"}[10m]) > 0
+      expr: |
+        sum without (instance, result) (rate(api_requests{result!="success"}[10m]))
+          / sum without (instance, result) (rate(api_requests[10m]))
+          > 0.1
+      for: 10m
       labels:
         severity: critical
       annotations:
-        message: "API Request Failure: {{ $labels.result }}: {{ $labels.job }} - {{ $labels.host }}"
+        message: "API Request Failures: {{ $value | humanizePercentage }} of requests failing: {{ $labels.job }} - {{ $labels.host }}"
 
 
 ### ApplicationInternalError
