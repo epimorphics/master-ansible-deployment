@@ -11,15 +11,6 @@ groups:
       message: "API Connection Error: {{ $labels.job }} - {{ $labels.host }}"
 {% endraw %}
       runbook_url: "https://github.com/epimorphics/master-ansible-deployment/blob/main/roles/metrics/templates/prometheus-rules/Readme.md#apiconnectionerror"
-  - alert: APIServiceException
-    expr: rate(api_service_exception[10m]) > 0
-    labels:
-      severity: critical
-    annotations:
-{%- raw %}
-      message: "API Service Exception: {{ $labels.job }} - {{ $labels.host }}"
-{% endraw %}
-      runbook_url: "https://github.com/epimorphics/master-ansible-deployment/blob/main/roles/metrics/templates/prometheus-rules/Readme.md#apiserviceexception"
   - alert: APIStatus
     expr: rate(api_status{status=~"[5].."}[10m]) > 0
     labels:
@@ -29,15 +20,6 @@ groups:
       message: "Unexpected API status return {{ $labels.status }}: {{ $labels.job }} - {{ $labels.host }}"
 {% endraw %}
       runbook_url: "https://github.com/epimorphics/master-ansible-deployment/blob/main/roles/metrics/templates/prometheus-rules/Readme.md#apistatus"
-  - alert: APIRequestFailures
-    expr: rate(api_requests{result!="success"}[10m]) > 0
-    labels:
-      severity: critical
-    annotations:
-{%- raw %}
-      message: "API Request Failure: {{ $labels.result }}: {{ $labels.job }} - {{ $labels.host }}"
-{% endraw %}
-      runbook_url: "https://github.com/epimorphics/master-ansible-deployment/blob/main/roles/metrics/templates/prometheus-rules/Readme.md#apirequestfailures"
   - alert: ApplicationInternalError
     expr: rate(internal_application_error[10m]) > 0
     labels:

@@ -207,6 +207,8 @@ System load within half cpu core of limit
 
 ### APIConnectionError
 
+The Application is unable to connect to the API. This may be due to network issues, API downtime, or misconfiguration.
+
 #### Details
 
     - alert: APIConnectionError
@@ -215,18 +217,6 @@ System load within half cpu core of limit
         severity: critical
       annotations:
         message: "API Connection Error: {{ $labels.job }} - {{ $labels.host }}"
-
-
-### APIServiceException
-
-#### Details
-
-    - alert: APIServiceException
-      expr: rate(api_service_exception[10m]) > 0
-      labels:
-        severity: critical
-      annotations:
-        message: "API Service Exception: {{ $labels.job }} - {{ $labels.host }}"
 
 
 ### APIStatus
@@ -241,19 +231,9 @@ System load within half cpu core of limit
         message: "Unexpected API status return {{ $labels.status }}: {{ $labels.job }} - {{ $labels.host }}"
 
 
-### APIRequestFailures
-
-#### Details
-
-    - alert: APIRequestFailures
-      expr: rate(api_requests{result!="success"}[10m]) > 0
-      labels:
-        severity: critical
-      annotations:
-        message: "API Request Failure: {{ $labels.result }}: {{ $labels.job }} - {{ $labels.host }}"
-
-
 ### ApplicationInternalError
+
+An internal error has occurred in the application. This may be due to a bug, misconfiguration, or unexpected input.
 
 #### Details
 
