@@ -57,6 +57,7 @@
 
 <system>
   log_level {{ fluentd_log_level | default('info') }}
+  workers {{ fluentd_workers | default(1) }}
 </system>
 
 <label @FLUENT_LOG>
@@ -453,6 +454,7 @@
       retry_forever true
       retry_type periodic
       retry_wait 60
+      flush_thead_count {{ fluentd_threads.elasticsearch | default(1) }}
     </buffer>
   </store>
   <store>
@@ -495,6 +497,7 @@
     <buffer tag,time,host>
       @type file
       path {{ fluentd.buffer }}
+      flush_thead_count {{ fluentd_threads.s3 | default(1) }}
       timekey 3600
 #     timekey 300
       timekey_wait 1m
